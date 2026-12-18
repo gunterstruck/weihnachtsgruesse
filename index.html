@@ -198,44 +198,79 @@
             inset: 0;
             overflow: hidden;
             pointer-events: none;
-            z-index: 1;
+            z-index: 20;
         }
 
-        .snowflake,
-        .star,
-        .tinsel {
+        /* Sanft rieselndes, buntes Lametta, Sterne und Schnee */
+        .fall {
             position: fixed;
             top: 0;
             left: 0;
             pointer-events: none;
-            will-change: transform, opacity;
+            will-change: transform;
+            animation: fall var(--fall-dur, 18s) linear forwards;
         }
 
-        .snowflake {
-            color: #ffffff;
-            text-shadow: 0 0 8px rgba(255, 255, 255, 0.55);
-            animation-name: snow-fall;
-            animation-timing-function: linear;
-            animation-fill-mode: forwards;
+        .sway {
+            animation: sway var(--sway-dur, 4s) ease-in-out infinite alternate;
         }
 
-        .star {
-            color: var(--gold);
-            text-shadow: 0 0 10px rgba(246, 211, 101, 0.8);
-            animation-name: star-drift;
-            animation-timing-function: ease-in-out;
-            animation-fill-mode: forwards;
+        .bit {
+            display: block;
+            opacity: var(--p-opacity, 0.9);
         }
 
-        .tinsel {
-            width: 3px;
-            height: 28px;
-            border-radius: 999px;
-            background: linear-gradient(180deg, #ffe8a3, #f6d365, #d49b27);
-            box-shadow: 0 0 8px rgba(246, 211, 101, 0.7);
-            animation-name: snow-fall;
-            animation-timing-function: linear;
-            animation-fill-mode: forwards;
+        .bit.tinsel {
+            width: var(--w, 3px);
+            height: var(--h, 26px);
+            border-radius: 2px;
+            background: linear-gradient(180deg, var(--c1), var(--c2) 45%, #ffffff 52%, var(--c2) 60%, var(--c1));
+            box-shadow: 0 0 6px var(--c2);
+            animation: flutter var(--flutter-dur, 2.4s) ease-in-out infinite;
+        }
+
+        .bit.confetti {
+            width: var(--w, 8px);
+            height: var(--h, 5px);
+            border-radius: 1px;
+            background: var(--c2);
+            box-shadow: 0 0 4px var(--c2);
+            animation: tumble var(--flutter-dur, 3s) linear infinite;
+        }
+
+        .bit.glyph {
+            line-height: 1;
+            color: var(--c2);
+            text-shadow: 0 0 8px var(--c2);
+            animation: spin var(--flutter-dur, 9s) linear infinite;
+        }
+
+        @keyframes fall {
+            from { transform: translate3d(0, -12vh, 0); }
+            to   { transform: translate3d(0, 112vh, 0); }
+        }
+
+        @keyframes sway {
+            from { transform: translateX(calc(var(--drift, 30px) * -1)); }
+            to   { transform: translateX(var(--drift, 30px)); }
+        }
+
+        @keyframes flutter {
+            0%   { transform: rotate(-28deg) scaleX(1);    filter: brightness(1); }
+            25%  { transform: rotate(-6deg)  scaleX(0.35); filter: brightness(1.6); }
+            50%  { transform: rotate(24deg)  scaleX(1);    filter: brightness(1); }
+            75%  { transform: rotate(6deg)   scaleX(0.35); filter: brightness(1.6); }
+            100% { transform: rotate(-28deg) scaleX(1);    filter: brightness(1); }
+        }
+
+        @keyframes tumble {
+            from { transform: rotate3d(1, 0.6, 0.2, 0deg); }
+            to   { transform: rotate3d(1, 0.6, 0.2, 360deg); }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
         }
 
         .ambient-star {
@@ -264,15 +299,8 @@
 
         @media (prefers-reduced-motion: reduce) {
             .card,
-            .icon,
-            .ambient-star,
-            .snowflake,
-            .star,
-            .tinsel {
+            .icon {
                 animation: none !important;
-            }
-            .particle-layer {
-                display: none;
             }
         }
     </style>
@@ -309,9 +337,7 @@
                     document.getElementById('b-message').textContent = 'Der persönliche Weihnachtsgruß konnte gerade nicht geladen werden.';
                 });
 
-            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                startChristmasMagic();
-            }
+            startChristmasMagic(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         });
 
         async function loadTenantConfig(tenantId) {
@@ -326,9 +352,12 @@
             return fallbackResponse.json();
         }
 
-        function startChristmasMagic() {
+        function startChristmasMagic(calm) {
             const layer = document.getElementById('particle-layer');
-            const maxParticles = 75;
+            // Dichte an die Bildschirmgröße anpassen: auf dem Handy weniger, damit der Text gut lesbar bleibt
+            const area = window.innerWidth * window.innerHeight;
+            const density = Math.min(1, Math.max(0.38, area / 900000));
+            const maxParticles = Math.round((calm ? 40 : 90) * density);
 
             // Ruhig funkelnde Hintergrundsterne
             for (let i = 0; i < 22; i++) {
@@ -341,14 +370,34 @@
                 layer.appendChild(dot);
             }
 
-            const particleTypes = [
-                { className: 'snowflake', content: '❄️', minSize: 0.85, maxSize: 1.45, minDur: 9000, maxDur: 15000 },
-                { className: 'snowflake', content: '❅', minSize: 0.75, maxSize: 1.35, minDur: 10000, maxDur: 16000 },
-                { className: 'snowflake', content: '•', minSize: 0.9, maxSize: 1.6, minDur: 8000, maxDur: 14000 },
-                { className: 'star', content: '✨', minSize: 0.9, maxSize: 1.4, minDur: 9500, maxDur: 14500 },
-                { className: 'star', content: '✦', minSize: 0.8, maxSize: 1.3, minDur: 9000, maxDur: 14000 },
-                { className: 'tinsel', content: '', minSize: 1, maxSize: 1, minDur: 8500, maxDur: 12500 }
+            // Festliche, bunte Metallic-Farben: [dunkel, hell]
+            const colors = [
+                ['#b8860b', '#ffd95e'], // Gold
+                ['#8e9aa6', '#f2f6fa'], // Silber
+                ['#9e1b1b', '#ff5a5a'], // Rot
+                ['#1d6b3a', '#5fe08a'], // Grün
+                ['#1f4fa8', '#6fb0ff'], // Blau
+                ['#8a2b8f', '#e88cff'], // Violett
+                ['#b5476a', '#ff9ec0']  // Rosé
             ];
+
+            const kinds = [
+                { kind: 'tinsel', weight: 5 },
+                { kind: 'confetti', weight: 2 },
+                { kind: 'star', weight: 3 },
+                { kind: 'snow', weight: 2 }
+            ];
+            const totalWeight = kinds.reduce((sum, k) => sum + k.weight, 0);
+            const rand = (min, max) => min + Math.random() * (max - min);
+            const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+            function pickKind() {
+                let r = Math.random() * totalWeight;
+                for (const k of kinds) {
+                    if ((r -= k.weight) < 0) return k.kind;
+                }
+                return 'tinsel';
+            }
 
             let activeParticles = 0;
 
@@ -357,48 +406,75 @@
                     return;
                 }
 
-                const type = particleTypes[Math.floor(Math.random() * particleTypes.length)];
-                const particle = document.createElement('div');
-                const duration = type.minDur + Math.random() * (type.maxDur - type.minDur);
-                const drift = (Math.random() - 0.5) * 90;
+                const kind = pickKind();
+                const [c1, c2] = pick(colors);
+                const fall = document.createElement('div');
+                const sway = document.createElement('div');
+                const bit = document.createElement('span');
 
-                particle.className = type.className;
-                particle.style.left = `${Math.random() * 100}vw`;
-                particle.style.animationDuration = `${duration}ms`;
-                particle.style.setProperty('--drift', `${drift.toFixed(0)}px`);
-                particle.style.setProperty('--p-opacity', (0.45 + Math.random() * 0.45).toFixed(2));
+                // Langsam und leise: 16–26 s für einen Weg über den Bildschirm
+                const duration = rand(16000, 26000) * (calm ? 1.3 : 1);
 
+                fall.className = 'fall';
+                fall.style.left = `${rand(-2, 100)}vw`;
+                fall.style.setProperty('--fall-dur', `${duration.toFixed(0)}ms`);
                 if (initialSpread) {
-                    particle.style.animationDelay = `-${(Math.random() * duration).toFixed(0)}ms`;
+                    fall.style.animationDelay = `-${(Math.random() * duration * 0.9).toFixed(0)}ms`;
                 }
 
-                if (type.content) {
-                    particle.textContent = type.content;
-                    const size = type.minSize + Math.random() * (type.maxSize - type.minSize);
-                    particle.style.fontSize = `${size.toFixed(2)}rem`;
+                sway.className = 'sway';
+                sway.style.setProperty('--drift', `${rand(15, 45).toFixed(0)}px`);
+                sway.style.setProperty('--sway-dur', `${rand(3, 6).toFixed(2)}s`);
+                sway.style.animationDelay = `-${rand(0, 6).toFixed(2)}s`;
+
+                bit.style.setProperty('--c1', c1);
+                bit.style.setProperty('--c2', c2);
+                bit.style.setProperty('--p-opacity', rand(0.65, 0.95).toFixed(2));
+                bit.style.animationDelay = `-${rand(0, 3).toFixed(2)}s`;
+
+                if (kind === 'tinsel') {
+                    bit.className = 'bit tinsel';
+                    bit.style.setProperty('--w', `${rand(2, 3.5).toFixed(1)}px`);
+                    bit.style.setProperty('--h', `${rand(18, 34).toFixed(0)}px`);
+                    bit.style.setProperty('--flutter-dur', `${rand(1.8, 3.2).toFixed(2)}s`);
+                } else if (kind === 'confetti') {
+                    bit.className = 'bit confetti';
+                    bit.style.setProperty('--w', `${rand(6, 9).toFixed(0)}px`);
+                    bit.style.setProperty('--h', `${rand(4, 6).toFixed(0)}px`);
+                    bit.style.setProperty('--flutter-dur', `${rand(2.5, 4.5).toFixed(2)}s`);
+                } else if (kind === 'star') {
+                    bit.className = 'bit glyph';
+                    bit.textContent = pick(['★', '✦', '✧', '✶']);
+                    bit.style.fontSize = `${rand(0.8, 1.35).toFixed(2)}rem`;
+                    bit.style.setProperty('--flutter-dur', `${rand(7, 14).toFixed(1)}s`);
+                } else {
+                    bit.className = 'bit glyph';
+                    bit.textContent = pick(['❄', '❅', '❆']);
+                    bit.style.setProperty('--c2', '#ffffff');
+                    bit.style.fontSize = `${rand(0.8, 1.3).toFixed(2)}rem`;
+                    bit.style.setProperty('--flutter-dur', `${rand(10, 18).toFixed(1)}s`);
                 }
 
-                layer.appendChild(particle);
+                sway.appendChild(bit);
+                fall.appendChild(sway);
+                layer.appendChild(fall);
                 activeParticles++;
 
-                setTimeout(() => {
-                    particle.remove();
+                fall.addEventListener('animationend', event => {
+                    if (event.target !== fall) return;
+                    fall.remove();
                     activeParticles = Math.max(0, activeParticles - 1);
-                }, duration + 200);
+                });
             }
 
-            // Sofortiger sanfter Schneefall beim Öffnen der Karte
-            for (let i = 0; i < 42; i++) {
+            // Beim Öffnen ist der Himmel schon sanft gefüllt
+            const initial = Math.round(maxParticles * 0.7);
+            for (let i = 0; i < initial; i++) {
                 spawnParticle(true);
             }
 
-            // Kontinuierlicher Weihnachtszauber
-            setInterval(() => {
-                spawnParticle(false);
-                if (Math.random() > 0.45) {
-                    setTimeout(() => spawnParticle(false), 260);
-                }
-            }, 650);
+            // Danach rieselt es leise weiter
+            setInterval(() => spawnParticle(false), (calm ? 800 : 300) / density);
         }
     </script>
 </body>
