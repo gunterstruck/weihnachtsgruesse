@@ -341,11 +341,11 @@
         });
 
         async function loadTenantConfig(tenantId) {
-            const response = await fetch(`branding/${tenantId}/config.json`);
+            const response = await fetch(`branding/${tenantId}/config.json`, { cache: 'no-store' });
             if (response.ok) {
                 return response.json();
             }
-            const fallbackResponse = await fetch('branding/default/config.json');
+            const fallbackResponse = await fetch('branding/default/config.json', { cache: 'no-store' });
             if (!fallbackResponse.ok) {
                 throw new Error('Default config not found');
             }
