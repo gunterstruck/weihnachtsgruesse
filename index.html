@@ -319,8 +319,10 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const params = new URLSearchParams(window.location.search);
+            // Nur den ersten Namen nehmen: Mail-Programme hängen manchmal Linktext an (z. B. "?tenant=jannis Weihnachtsgrüße")
             const rawTenant = (params.get('tenant') || 'default').trim().toLowerCase();
-            const tenantId = /^[a-z0-9_-]+$/.test(rawTenant) ? rawTenant : 'default';
+            const match = rawTenant.match(/^[a-z0-9_-]+/);
+            const tenantId = match ? match[0] : 'default';
 
             loadTenantConfig(tenantId)
                 .then(config => {
